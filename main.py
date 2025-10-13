@@ -1,6 +1,7 @@
 INTEGER = "INTEGER"
 PLUS = "PLUS"
 EOF = "EOF"
+MINUS = "MINUS"
 
 
 class Token:
@@ -24,6 +25,9 @@ class Interpreter:
     def error(self):
         raise Exception("An error occured while parsing the code!")
 
+    def skip_whitespace(self):
+        self.pos += 1
+
     def get_next_token(self):
         text = self.text
 
@@ -31,6 +35,10 @@ class Interpreter:
             return Token(EOF, None)
 
         current_char: str = text[self.pos]
+
+        while current_char.isspace():
+            self.skip_whitespace()
+            current_char = text[self.pos]
 
         if current_char.isdigit():
             token = Token(INTEGER, int(current_char))
