@@ -45,8 +45,8 @@ class Interpreter:
             self.pos += 1
             return token
 
-        if current_char == "+":
-            token = Token(PLUS, current_char)
+        if current_char == "-":
+            token = Token(MINUS, current_char)
             self.pos += 1
             return token
 
@@ -70,12 +70,12 @@ class Interpreter:
         self.eat(INTEGER)
 
         op = self.current_token
-        self.eat(PLUS)
+        self.eat(MINUS)
 
         right = self.current_token
         self.eat(INTEGER)
 
-        result = left.value + right.value
+        result = left.value - right.value
 
         return result
 
