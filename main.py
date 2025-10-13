@@ -40,13 +40,18 @@ class Interpreter:
             self.skip_whitespace()
             current_char = text[self.pos]
 
-        if current_char.isdigit():
+        while current_char.isdigit():
             token = Token(INTEGER, int(current_char))
             self.pos += 1
             return token
 
         if current_char == "-":
             token = Token(MINUS, current_char)
+            self.pos += 1
+            return token
+
+        while current_char.isdigit():
+            token = Token(INTEGER, int(current_char))
             self.pos += 1
             return token
 
@@ -63,19 +68,31 @@ class Interpreter:
             self.error()
 
     def expr(self):
-        """expr -> INTEGER + INTEGER"""
+        """expr -> INTEGERS + INTEGERS"""
 
-        self.current_token = self.get_next_token()
-        left = self.current_token
-        self.eat(INTEGER)
+        left = []
+        right = []
+
+        while 1:
+            self.current_token = self.get_next_token()
+            if not self.current_token.type == INTEGER:
+                break
+
+            left.append(self.current_token.value)
 
         op = self.current_token
         self.eat(MINUS)
 
-        right = self.current_token
-        self.eat(INTEGER)
+        while 1:
+            if not self.current_token.type == INTEGER:
+                break
 
-        result = left.value - right.value
+            right.append(self.current_token.value)
+            self.current_token = self.get_next_token()
+
+        result = int("".join([str(x) for x in left])) - int(
+            "".join([str(x) for x in right])
+        )
 
         return result
 
