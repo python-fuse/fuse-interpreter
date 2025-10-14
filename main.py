@@ -20,42 +20,50 @@ class Interpreter:
     def __init__(self, text) -> None:
         self.text = text
         self.pos = 0
-        self.current_token: Token | None = None
+        self.current_token = None
+        self.current_char = self.text[self.pos]
 
     def error(self):
         raise Exception("An error occured while parsing the code!")
 
-    def skip_whitespace(self):
+    def advance(self):
         self.pos += 1
+        if self.pos > len(self.text) - 1:
+            self.current_char = None
+        else:
+            self.current_char = self.text[self.pos]
+
+    def skip_whitespace(self):
+        while self.current_char is not None and self.current_char.isspace():
+            self.advance()
+
+    def get_integer(self):
+        digits = ""
+        while self.current_char is not None and self.current_char.isdigit():
+            digits += self.current_char
+            self.advance()
+
+        return int(digits)
 
     def get_next_token(self):
-        text = self.text
+        while self.current_char is not None:
+            if self.current_char.isspace():
+                self.skip_whitespace()
+                continue
 
-        if self.pos > len(self.text) - 1:
-            return Token(EOF, None)
+            if self.current_char.isdigit():
+                return Token(INTEGER, self.get_integer())
 
-        current_char: str = text[self.pos]
+            if self.current_char == "-":
+                self.advance()
+                return Token(MINUS, "-")
 
-        while current_char.isspace():
-            self.skip_whitespace()
-            current_char = text[self.pos]
+            if self.current_char == "+":
+                self.advance()
+                return Token(PLUS, "+")
 
-        while current_char.isdigit():
-            token = Token(INTEGER, int(current_char))
-            self.pos += 1
-            return token
-
-        if current_char == "-":
-            token = Token(MINUS, current_char)
-            self.pos += 1
-            return token
-
-        while current_char.isdigit():
-            token = Token(INTEGER, int(current_char))
-            self.pos += 1
-            return token
-
-        self.error()
+            self.error()
+        return Token(EOF, None)
 
     def eat(self, token_type):
 
@@ -68,31 +76,32 @@ class Interpreter:
             self.error()
 
     def expr(self):
-        """expr -> INTEGERS + INTEGERS"""
+        """expr -> INTEGERS (+/-) INTEGERS"""
 
-        left = []
-        right = []
+        self.current_token = self.get_next_token()
 
-        while 1:
-            self.current_token = self.get_next_token()
-            if not self.current_token.type == INTEGER:
-                break
-
-            left.append(self.current_token.value)
+        left = self.current_token
+        self.eat(INTEGER)
 
         op = self.current_token
-        self.eat(MINUS)
 
-        while 1:
-            if not self.current_token.type == INTEGER:
-                break
+        if not op:
+            self.error()
 
-            right.append(self.current_token.value)
-            self.current_token = self.get_next_token()
+        if op.type == PLUS:
+            self.eat(PLUS)
+        elif op.type == MINUS:
+            self.eat(MINUS)
 
-        result = int("".join([str(x) for x in left])) - int(
-            "".join([str(x) for x in right])
-        )
+        right = self.current_token
+        self.eat(INTEGER)
+
+        result = 0
+
+        if op.type == PLUS:
+            result = left.value + right.value
+        elif op.type == MINUS:
+            result = left.value - right.value
 
         return result
 
@@ -100,7 +109,7 @@ class Interpreter:
 def main():
     while 1:
         try:
-            text = input(">")
+            text = input("calc> ")
 
         except EOFError:
             break
