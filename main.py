@@ -77,6 +77,9 @@ class Interpreter:
             self.error()
         return Token(EOF, None)
 
+    ##############################################
+    #   Parser/Interpreter                      #
+    #############################################
     def eat(self, token_type):
         """Consume current token if it matches the proposed token type or raise an error"""
         if not self.current_token:
@@ -87,33 +90,27 @@ class Interpreter:
         else:
             self.error()
 
+    def term(self):
+        token = self.current_token
+        if token:
+            self.eat(INTEGER)
+            return token.value
+        self.error()
+
     def expr(self):
         """expr -> INTEGERS (+/-) INTEGERS"""
 
         self.current_token = self.get_next_token()
 
-        left = self.current_token
-        self.eat(INTEGER)
-
-        op = self.current_token
-
-        if not op:
-            self.error()
-
-        if op.type == PLUS:
-            self.eat(PLUS)
-        elif op.type == MINUS:
-            self.eat(MINUS)
-
-        right = self.current_token
-        self.eat(INTEGER)
-
-        result = 0
-
-        if op.type == PLUS:
-            result = left.value + right.value
-        elif op.type == MINUS:
-            result = left.value - right.value
+        result = self.term()
+        while self.current_token.type in [PLUS, MINUS]:
+            op = self.current_token.type
+            if op == PLUS:
+                self.eat(PLUS)
+                result += self.term()
+            elif op == MINUS:
+                self.eat(MINUS)
+                result -= self.term()
 
         return result
 
