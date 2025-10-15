@@ -72,36 +72,118 @@ class Lexer:
         return self.tokens
 
 
-# Parser: Takes in a stream of tokens and see if they follow syntax rule. If they do fine, else error out
-class Parser:
-    def __init__(self, lexer: Lexer) -> None:
-        self.lexer = lexer
-        self.current_token: Token | None = None
+class Number:
+    def __init__(self, value) -> None:
+        self.value = value
 
-    def error(self, type: Exception):
+    def __str__(self) -> str:
+        return f"Integer(value={self.value})"
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+
+class BinaryExpression:
+    def __init__(
+        self, left: "Number|BinaryExpression", op: str, right: "Number|BinaryExpression"
+    ) -> None:
+        self.left = left
+        self.right = right
+        self.op = op
+
+    def __str__(self) -> str:
+        return f"BinaryOperation(left={self.left},op={self.op},right={self.right})"
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    def error(self, type: Exception = ValueError("Unknown token")):
         raise type
 
-    # "Consume" or accept the token if it matches the expected token type or error out
-    def eat(self, type):
-        if self.current_token is not None:
-            if self.current_token.type == type:
-                token = self.lexer.get_next_token()
-                self.current_token = token
-                return token
-            else:
-                self.error(
-                    SyntaxError(f"Expected a {type},got {self.current_token.type}")
-                )
 
-    # Term: Defines an INTEGER
+# Parser: Takes in a stream of tokens and see if they follow syntax rule. If they do fine, else error out
+class Parser:
+    def __init__(self, code: str) -> None:
+        # Create an instance of a Lexer
+        self.lexer = Lexer(code)
+        # Get all the tokens stream
+        self.tokens = self.lexer.lex()
+
+        self.pos = 0
+        self.current_token: Token = self.tokens[self.pos]
+
+    def error(self, type: Exception = SyntaxError("Invalid syntax")):
+        raise type
+
+    def eat(self, type):
+        self.pos += 1
+        if self.pos > len(self.tokens) - 1:
+            return
+
+        if self.current_token.type == type:
+            self.current_token = self.tokens[self.pos]
+
+        else:
+            self.error()
+
     def term(self):
-        return self.eat(INTEGER)
+        val = self.current_token.value
+        self.eat(INTEGER)
+        return int(val)
+
+    def parse(self):
+        # a number is a digit not followed by anything
+        # a binary expression is a term followed by an opeartor and another term
+
+        result = self.term()
+
+        syntax = []
+        syntax.append(result)
+
+        while self.current_token.type in (PLUS, MINUS):
+            op = self.current_token.type
+
+            if op == PLUS:
+                self.eat(PLUS)
+                result += self.term()
+                continue
+
+            if op == MINUS:
+                self.eat(MINUS)
+                result -= self.term()
+                continue
+
+            self.error()
+
+        return result
 
 
 class Interpreter:
     def __init__(self, code: str) -> None:
-        self.lexer = Lexer(code=code)
-        self.parser = Parser(lexer=self.lexer)
+        self.parser = Parser(code)
 
     def expr(self):
-        self.parser.current_token = self.lexer.get_next_token()
+        print(self.parser.parse())
+
+
+def main():
+    while True:
+        try:
+            text = input("calc>")
+
+            if not text:
+                continue
+
+            interpreter = Interpreter(text)
+
+            interpreter.expr()
+
+        except EOFError:
+            break
+
+        except KeyboardInterrupt:
+            break
+
+
+if __name__ == "__main__":
+    main()
