@@ -5,11 +5,16 @@ MINUS = "MINUS"
 
 
 class Token:
+    """A respresentation of a TOKEN"""
+
     def __init__(self, type, value) -> None:
+        # token type
         self.type = type
+        # token value
         self.value = value
 
     def __str__(self) -> str:
+        """String representation of a class instance"""
         return f"Token({self.type}, {repr(self.value)})"
 
     def __repr__(self) -> str:
@@ -18,15 +23,20 @@ class Token:
 
 class Interpreter:
     def __init__(self, text) -> None:
+        # Input code
         self.text = text
+        # Position to start lexing from
         self.pos = 0
+        # Currently lexed token
         self.current_token = None
+        # currently parsed caharacter from the input string
         self.current_char = self.text[self.pos]
 
     def error(self):
         raise Exception("An error occured while parsing the code!")
 
     def advance(self):
+        """Move to next character or set current character no None if at end of file"""
         self.pos += 1
         if self.pos > len(self.text) - 1:
             self.current_char = None
@@ -34,10 +44,12 @@ class Interpreter:
             self.current_char = self.text[self.pos]
 
     def skip_whitespace(self):
+        """Ignore whitespace"""
         while self.current_char is not None and self.current_char.isspace():
             self.advance()
 
     def get_integer(self):
+        """Method to get a set of contiguous digits"""
         digits = ""
         while self.current_char is not None and self.current_char.isdigit():
             digits += self.current_char
@@ -66,7 +78,7 @@ class Interpreter:
         return Token(EOF, None)
 
     def eat(self, token_type):
-
+        """Consume current token if it matches the proposed token type or raise an error"""
         if not self.current_token:
             return
 
@@ -107,7 +119,7 @@ class Interpreter:
 
 
 def main():
-    while 1:
+    while True:
         try:
             text = input("calc> ")
 
