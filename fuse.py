@@ -77,7 +77,7 @@ class Number:
         self.value = value
 
     def __str__(self) -> str:
-        return f"Integer(value={self.value})"
+        return f"Number({self.value})"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -92,7 +92,9 @@ class BinaryExpression:
         self.op = op
 
     def __str__(self) -> str:
-        return f"BinaryOperation(left={self.left},op={self.op},right={self.right})"
+        return (
+            f"BinaryOperation(\nleft={self.left},\nop={self.op},\nright={self.right})"
+        )
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -116,54 +118,45 @@ class Parser:
         raise type
 
     def eat(self, type):
-        self.pos += 1
-        if self.pos > len(self.tokens) - 1:
-            return
-
         if self.current_token.type == type:
-            self.current_token = self.tokens[self.pos]
-
+            self.pos += 1
+            if self.pos < len(self.tokens):
+                self.current_token = self.tokens[self.pos]
+            else:
+                self.current_token = Token(EOF, None)
         else:
             self.error()
 
     def term(self):
-        val = self.current_token.value
+        num = Number(self.current_token.value)
         self.eat(INTEGER)
-        return int(val)
+        return num
 
-    def parse(self):
-        # a number is a digit not followed by anything
-        # a binary expression is a term followed by an opeartor and another term
+    def expr(self):
 
-        result = self.term()
-
-        syntax = []
-        syntax.append(result)
-
+        # Get left operand
+        left = self.term()
         while self.current_token.type in (PLUS, MINUS):
-            op = self.current_token.type
+            # get operator
+            op = self.current_token
+            self.eat(self.current_token.type)
 
-            if op == PLUS:
-                self.eat(PLUS)
-                result += self.term()
-                continue
+            # get right operand
+            right = self.term()
 
-            if op == MINUS:
-                self.eat(MINUS)
-                result -= self.term()
-                continue
+            # now use the entire expression as a left value
+            left = BinaryExpression(left, op.value, right=right)
 
-            self.error()
-
-        return result
+        return left
 
 
 class Interpreter:
     def __init__(self, code: str) -> None:
         self.parser = Parser(code)
+        self.ast = self.parser.expr()
 
-    def expr(self):
-        print(self.parser.parse())
+    def walk_ast(self):
+        print(self.ast)
 
 
 def main():
@@ -175,8 +168,7 @@ def main():
                 continue
 
             interpreter = Interpreter(text)
-
-            interpreter.expr()
+            interpreter.walk_ast()
 
         except EOFError:
             break
